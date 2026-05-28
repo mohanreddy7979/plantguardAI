@@ -1,0 +1,29 @@
+# Environments & Secrets
+.env
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Testing
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.htmlcov/
+
+# Machine Learning Assets (Large files)
+datasets/
+saved_models/
+
+# Uploaded Leaf Images and Heatmaps
+static/uploads/*
+# Keep the directory structure by allowing a .gitkeep if they want to create one later
+!static/uploads/.gitkeep
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

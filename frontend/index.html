@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlantGuard AI - Smart Crop Disease Diagnosis</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vanilla CSS Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <i id="toast-icon" class="fa-solid fa-circle-info"></i>
+        <span id="toast-message">Message goes here</span>
+    </div>
+
+    <!-- Global Fullscreen Loader -->
+    <div id="global-loader" class="global-loader hidden">
+        <div class="spinner"></div>
+        <p id="loader-text">Analyzing Leaf Sample...</p>
+    </div>
+
+    <!-- Authentication Screen (Overlay/Landing) -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-card glass">
+            <div class="auth-header">
+                <div class="logo">
+                    <i class="fa-solid fa-seedling"></i>
+                    <span>PlantGuard AI</span>
+                </div>
+                <h2>Welcome Back</h2>
+                <p id="auth-subtitle">Sign in to diagnose crops and track plant health warnings.</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form active">
+                <div class="form-group">
+                    <label for="login-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                    <input type="email" id="login-email" required placeholder="name@domain.com">
+                </div>
+                <div class="form-group">
+                    <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
+                <p class="auth-toggle-text">Don't have an account? <span id="to-signup">Create Account</span></p>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signup-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="signup-username"><i class="fa-solid fa-user"></i> Full Name</label>
+                    <input type="text" id="signup-username" required placeholder="e.g. John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="signup-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                    <input type="email" id="signup-email" required placeholder="name@domain.com">
+                </div>
+                <div class="form-group">
+                    <label for="signup-password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="signup-password" required placeholder="Create strong password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign Up <i class="fa-solid fa-user-plus"></i></button>
+                <p class="auth-toggle-text">Already have an account? <span id="to-login">Sign In</span></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application Interface -->
+    <div id="app-container" class="app-container hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-leaf text-gradient"></i>
+                    <span>PlantGuard AI</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <button class="nav-item active" data-tab="tab-diagnosis">
+                    <i class="fa-solid fa-microscope"></i>
+                    <span>Diagnosis</span>
+                </button>
+                <button class="nav-item" data-tab="tab-weather">
+                    <i class="fa-solid fa-cloud-sun-rain"></i>
+                    <span>Weather Risk</span>
+                </button>
+                <button class="nav-item" data-tab="tab-chatbot">
+                    <i class="fa-solid fa-robot"></i>
+                    <span>AI Care Assistant</span>
+                </button>
+                <button class="nav-item" data-tab="tab-database">
+                    <i class="fa-solid fa-book-medical"></i>
+                    <span>Disease Library</span>
+                </button>
+                <button class="nav-item" data-tab="tab-history">
+                    <i class="fa-solid fa-history"></i>
+                    <span>My History</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar" id="user-avatar">U</div>
+                    <div class="user-details">
+                        <p class="username" id="user-name-display">User Name</p>
+                        <p class="status"><i class="fa-solid fa-circle-check"></i> Connected</p>
+                    </div>
+                </div>
+                <button id="btn-logout" class="btn-logout" title="Log Out">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="workspace">
+            
+            <!-- Dashboard/Diagnosis Tab -->
+            <section id="tab-diagnosis" class="tab-content active">
+                <div class="content-header">
+                    <div>
+                        <h1>Crop Diagnosis Lab</h1>
+                        <p class="subtitle">Upload a photo of a crop's leaf to detect fungal, bacterial, or viral infections.</p>
+                    </div>
+                </div>
+
+                <div class="diagnosis-grid">
+                    <!-- Left Column: Upload / Image Interaction -->
+                    <div class="panel glass">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-image"></i> Leaf Sample Image</h3>
+                        </div>
+                        <div class="panel-body">
+                            
+                            <!-- Drag & Drop Uploader -->
+                            <div id="dropzone" class="dropzone">
+                                <input type="file" id="file-input" accept="image/*" class="hidden">
+                                <div class="dropzone-prompt">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <p class="main-prompt">Drag & drop plant image, or <span>browse files</span></p>
+                                    <p class="sub-prompt">Supports PNG, JPG, JPEG up to 5MB</p>
+                                </div>
+                                <div class="dropzone-preview hidden">
+                                    <img id="image-preview" src="" alt="Preview">
+                                    <button id="btn-remove-image" class="btn-circle" title="Remove image"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Blur & Validation Alert Area -->
+                            <div id="validation-alert" class="alert warning hidden">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <div>
+                                    <h5>Blurry Image Detected!</h5>
+                                    <p id="validation-alert-text">The leaf photo looks blurry (Blur Variance: <span id="blur-var-val">0</span>). A clearer picture yields higher diagnostic accuracy.</p>
+                                </div>
+                            </div>
+
+                            <button id="btn-analyze" class="btn btn-primary btn-block mt-4" disabled>
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Run AI Diagnosis
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Diagnostic Results -->
+                    <div class="panel glass" id="results-panel">
+                        <!-- Empty State -->
+                        <div id="results-empty-state" class="results-empty-state">
+                            <i class="fa-solid fa-circle-question"></i>
+                            <h4>No Active Diagnosis</h4>
+                            <p>Upload a plant leaf image and click "Run AI Diagnosis" to analyze it.</p>
+                        </div>
+
+                        <!-- Results Content -->
+                        <div id="results-content" class="results-content hidden">
+                            <div class="results-main-card">
+                                <div class="results-header">
+                                    <div>
+                                        <h2 id="result-disease">Tomato Late Blight</h2>
+                                        <p id="result-plant">Plant Species: <strong id="result-plant-name">Tomato</strong></p>
+                                    </div>
+                                    <span id="result-severity" class="badge danger">High Severity</span>
+                                </div>
+
+                                <div class="visualizer-container">
+                                    <div class="visual-toggle-bar">
+                                        <span>Image Overlay Viewer</span>
+                                        <div class="toggle-buttons">
+                                            <button id="toggle-view-original" class="toggle-btn active">Original</button>
+                                            <button id="toggle-view-heatmap" class="toggle-btn">Grad-CAM Heatmap</button>
+                                        </div>
+                                    </div>
+                                    <div class="visual-images">
+                                        <img id="result-original-img" src="" alt="Original upload">
+                                        <img id="result-heatmap-img" class="hidden" src="" alt="Grad-CAM heatmap overlay">
+                                        <div id="heatmap-caption" class="heatmap-caption hidden">
+                                            <i class="fa-solid fa-circle-info"></i> Heatmap overlays indicate neural network focus regions (red highlights pathogenetic features).
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="metrics-row">
+                                    <div class="metric-card">
+                                        <div class="metric-info">
+                                            <span>AI Match Confidence</span>
+                                            <h3 id="result-confidence-text">86.5%</h3>
+                                        </div>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar-fill" id="result-confidence-bar" style="width: 86.5%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Accordion Details -->
+                                <div class="accordion">
+                                    <div class="accordion-item active">
+                                        <button class="accordion-trigger">
+                                            <span><i class="fa-solid fa-eye text-gradient"></i> Diagnostic Symptoms</span>
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </button>
+                                        <div class="accordion-content">
+                                            <ul id="result-symptoms" class="bullet-list">
+                                                <li>Concentric rings on leaves</li>
+                                                <li>Greasy brown lesions on fruit</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div class="accordion-item">
+                                        <button class="accordion-trigger">
+                                            <span><i class="fa-solid fa-shield-halved text-gradient"></i> Preventative Precautions</span>
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </button>
+                                        <div class="accordion-content">
+                                            <ul id="result-precautions" class="bullet-list">
+                                                <li>Avoid overhead sprinklers</li>
+                                                <li>Prune lower canopy leaves</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div class="accordion-item">
+                                        <button class="accordion-trigger">
+                                            <span><i class="fa-solid fa-kit-medical text-gradient"></i> Recommended Treatments</span>
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </button>
+                                        <div class="accordion-content">
+                                            <ul id="result-treatments" class="bullet-list">
+                                                <li>Apply organic copper sprays weekly</li>
+                                                <li>Discard infected fruits and compost away from garden</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Alternative Diagnoses -->
+                                <div class="alternative-predictions mt-4">
+                                    <h4>Alternative Diagnoses</h4>
+                                    <div id="alt-predictions-list" class="alt-predictions-list">
+                                        <!-- Will be populated dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Weather Advisory Tab -->
+            <section id="tab-weather" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h1>Agro-Weather Advisory</h1>
+                        <p class="subtitle">Enter your location to assess real-time weather risks triggering plant disease vectors.</p>
+                    </div>
+                </div>
+
+                <div class="weather-layout">
+                    <!-- Left: Search & Advisory Card -->
+                    <div class="panel glass">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-location-crosshairs"></i> Weather Risk Engine</h3>
+                        </div>
+                        <div class="panel-body">
+                            <div class="search-box">
+                                <input type="text" id="weather-location-input" placeholder="Search City / Region (e.g. London, Hyderabad)..." value="Hyderabad">
+                                <button id="btn-fetch-weather" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Check Risk</button>
+                            </div>
+
+                            <div id="weather-advisory-card" class="weather-advisory-card hidden">
+                                <div class="weather-summary-row">
+                                    <div>
+                                        <h2 id="weather-city">Hyderabad</h2>
+                                        <p id="weather-api-source">Live OpenWeatherMap API</p>
+                                    </div>
+                                    <div class="weather-badge-container">
+                                        <span id="weather-risk-badge" class="badge danger">High Risk</span>
+                                    </div>
+                                </div>
+
+                                <div class="weather-metrics-grid">
+                                    <div class="weather-metric">
+                                        <i class="fa-solid fa-temperature-half"></i>
+                                        <div>
+                                            <span>Temperature</span>
+                                            <h4 id="weather-temp">28.5°C</h4>
+                                        </div>
+                                    </div>
+                                    <div class="weather-metric">
+                                        <i class="fa-solid fa-droplet"></i>
+                                        <div>
+                                            <span>Relative Humidity</span>
+                                            <h4 id="weather-humidity">85%</h4>
+                                        </div>
+                                    </div>
+                                    <div class="weather-metric">
+                                        <i class="fa-solid fa-cloud-sun"></i>
+                                        <div>
+                                            <span>Sky Condition</span>
+                                            <h4 id="weather-condition">Humid/Overcast</h4>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="advisory-text-box">
+                                    <h5><i class="fa-solid fa-triangle-exclamation"></i> Agricultural Advisory</h5>
+                                    <p id="weather-advisory-text">High humidity and warm conditions are prime triggers for late blight, leaf spots, and powdery mildew.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Active Risk Warning Details -->
+                    <div class="panel glass" id="weather-warnings-panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-shield-virus"></i> Favored Fungal / Bacterial Pathogens</h3>
+                        </div>
+                        <div class="panel-body" id="weather-warnings-body">
+                            <!-- Empty State -->
+                            <div id="weather-warnings-empty" class="results-empty-state">
+                                <i class="fa-solid fa-umbrella-beach"></i>
+                                <h4>No Weather Advisory Run</h4>
+                                <p>Search for a city/region above to calculate weather pathogen risk profiles.</p>
+                            </div>
+                            
+                            <!-- Threat List -->
+                            <div id="weather-warnings-content" class="weather-warnings-content hidden">
+                                <p class="mb-4">Given the high-humidity or temperature readings, monitor crops closely for these potential disease spreads:</p>
+                                <div id="weather-disease-list" class="weather-disease-list">
+                                    <!-- Disease threat badges populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Chatbot Tab -->
+            <section id="tab-chatbot" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h1>AI Plant Care Chatbot</h1>
+                        <p class="subtitle">Ask questions about organic cures, watering intervals, soil health, or specific disease concerns.</p>
+                    </div>
+                </div>
+
+                <div class="chatbot-container panel glass">
+                    <div class="chat-header">
+                        <div class="bot-info">
+                            <div class="bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div>
+                                <h4>PlantCare Virtual Agent</h4>
+                                <span class="badge success-solid">Online</span>
+                            </div>
+                        </div>
+                        <button id="btn-clear-chat" class="btn-icon" title="Clear chat history"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+
+                    <!-- Chat conversation scroll panel -->
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="message system">
+                            <div class="message-bubble">
+                                Hello! I'm your AI Plant Care Advisor. Ask me anything about crop diseases (e.g. <em>blight</em>, <em>rust</em>, <em>rice blast</em>) or agricultural practices.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Query suggestions chips -->
+                    <div class="query-chips">
+                        <button class="chip-btn" data-query="How to treat tomato early blight?">Tomato Blight Cure</button>
+                        <button class="chip-btn" data-query="What is common rust in corn?">Corn Common Rust</button>
+                        <button class="chip-btn" data-query="How to prevent rice blast?">Rice Blast Prevention</button>
+                        <button class="chip-btn" data-query="What are the dangers of overwatering?">Overwatering Risks</button>
+                    </div>
+
+                    <!-- Input panel -->
+                    <form id="chat-input-form" class="chat-input-form">
+                        <input type="text" id="chat-text-input" placeholder="Type your agricultural question here..." required autocomplete="off">
+                        <button type="submit" class="btn btn-primary btn-round" title="Send message">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Disease Database Library -->
+            <section id="tab-database" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h1>Plant Disease Library</h1>
+                        <p class="subtitle">Browse symptoms, preventative measures, and chemical/organic treatments for all supported crops.</p>
+                    </div>
+                </div>
+
+                <div class="database-filters panel glass">
+                    <div class="filter-row">
+                        <div class="search-field">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="db-search-input" placeholder="Search disease library (e.g. blight, apple, scab)...">
+                        </div>
+                        <div class="crop-filter-chips" id="crop-filter-chips">
+                            <button class="filter-chip active" data-crop="all">All Crops</button>
+                            <button class="filter-chip" data-crop="tomato">Tomato</button>
+                            <button class="filter-chip" data-crop="corn">Corn</button>
+                            <button class="filter-chip" data-crop="rice">Rice</button>
+                            <button class="filter-chip" data-crop="apple">Apple</button>
+                            <button class="filter-chip" data-crop="potato">Potato</button>
+                            <button class="filter-chip" data-crop="grape">Grape</button>
+                            <button class="filter-chip" data-crop="orange">Orange</button>
+                            <button class="filter-chip" data-crop="peach">Peach</button>
+                            <button class="filter-chip" data-crop="pepper">Pepper</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diseases Grid -->
+                <div id="disease-library-grid" class="disease-library-grid">
+                    <!-- Populated dynamically with disease cards -->
+                </div>
+            </section>
+
+            <!-- Prediction History Tab -->
+            <section id="tab-history" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h1>Diagnosis History Log</h1>
+                        <p class="subtitle">Review your past plant analyses, confidence ratings, and diagnostic heatmaps.</p>
+                    </div>
+                </div>
+
+                <div class="panel glass">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-list-check"></i> Diagnostic Records</h3>
+                    </div>
+                    <div class="panel-body">
+                        <!-- History Empty State -->
+                        <div id="history-empty" class="results-empty-state">
+                            <i class="fa-solid fa-history"></i>
+                            <h4>No Records Found</h4>
+                            <p>You haven't run any plant leaf diagnoses yet. Visit the Diagnosis lab to run a classification.</p>
+                        </div>
+
+                        <!-- History Table -->
+                        <div id="history-table-container" class="table-responsive hidden">
+                            <table class="history-table" id="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Crop Image</th>
+                                        <th>Plant Class</th>
+                                        <th>Diagnosis</th>
+                                        <th>Match Score</th>
+                                        <th>Severity</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-table-body">
+                                    <!-- Dynamic rows loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Vanilla Javascript Application -->
+    <script src="app.js"></script>
+</body>
+</html>
